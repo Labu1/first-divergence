@@ -59,6 +59,24 @@ def _parser():
                    help="file name prefix; writes PREFIX.1.trace, PREFIX.2.trace, ...")
     b.set_defaults(run=_board)
 
+    v = sub.add_parser("versions", help="show what changed between two Renode versions")
+    v.add_argument("elf")
+    v.add_argument("--old", required=True, help="path to the old renode executable")
+    v.add_argument("--new", required=True, help="path to the new renode executable")
+    v.add_argument("--platform", required=True,
+                   help=".repl file, or a path that exists inside both versions")
+    v.add_argument("--setup", help=".resc run after the platform is loaded")
+    v.add_argument("--time", type=float, default=1.0, help="virtual seconds to run (default 1)")
+    v.add_argument("--skip", type=_count, default=0, help="do not store the first N accesses")
+    v.add_argument("--offline", action="store_true",
+                   help="do not let the platform file download an SVD")
+    v.add_argument("--svd", help="CMSIS-SVD file for register and field names")
+    v.add_argument("--rules", help="YAML file with accepted differences")
+    v.add_argument("--save", metavar="PREFIX",
+                   help="also write PREFIX.old.trace and PREFIX.new.trace")
+    v.add_argument("--json", action="store_true")
+    v.set_defaults(run=_versions)
+
     c = sub.add_parser("compare", help="find the first difference")
     c.add_argument("--board", nargs="+", required=True, metavar="TRACE",
                    help="one or more recordings of the same board run")
@@ -107,6 +125,28 @@ def _sim(a):
                          skip=a.skip, renode=a.renode, offline=a.offline,
                          verbose=a.verbose), a.output)
     return 0
+
+
+def _versions(a):
+    from . import renode
+    fw, regs = Firmware(a.elf), _regs(a)
+    rules = Rules.load(a.rules, regs) if a.rules else Rules()
+    traces = [renode.record(fw, a.platform, setup=a.setup, seconds=a.time, skip=a.skip,
+                            renode=exe, offline=a.offline) for exe in (a.old, a.new)]
+    if a.save:
+        for t, side in zip(traces, ("old", "new")):
+            T.save(t, f"{a.save}.{side}.trace")
+    short = tuple(t.meta["renode"] for t in traces)
+    if short[0] == short[1]:  # two builds of one release
+        short = (f"{short[0]} old", f"{short[1]} new")
+    names = tuple(f"Renode {s}" for s in short)
+    res = Comparer(regs, rules, fw, names=names, collect=True).compare(traces[:1], traces[1])
+    rep = Reporter(regs, fw, names=names, short=short, keys=("old", "new"))
+    if a.json:
+        print(json.dumps(dict(old=short[0], new=short[1], **rep.json(res)), indent=2))
+    else:
+        print(rep.text(res), end="")
+    return 1 if res.first else 0
 
 
 def _board(a):

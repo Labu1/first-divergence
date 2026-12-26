@@ -51,6 +51,18 @@ fdiv compare --board board.*.trace --sim sim.trace --elf build/demo.elf \
 `fdiv board` karttaki yazılımın üzerine yazar. Şebeke elektriğine, motora veya büyük
 bataryaya bağlı kart kullanma: kayıt kodu yazılımın zamanlamasını değiştirir.
 
+## İki Renode sürümünü karşılaştır
+
+Kart gerekmez. Aynı yazılımı iki Renode sürümünde çalıştırır, güncellemenin senin için
+neyi değiştirdiğini gösterir:
+
+```sh
+fdiv versions build/demo.elf --old ~/renode_1.16.1/renode --new ~/renode_1.17.1/renode \
+     --platform platforms/boards/stm32f4_discovery.repl --setup codec.resc --offline
+```
+
+*Neyin* değiştiğini söyler, hangi sürümün doğru olduğunu söylemez.
+
 ## Sınırlar
 
 - Kayıt kodu yazılımı yavaşlatır. Tam zamanlamaya bağlı hatalar yer değiştirebilir.

@@ -134,6 +134,15 @@ def test_board_runs_that_split_limit_the_comparison():
     assert r.first is None and "different paths" in r.notes[0]
 
 
+def test_collect_lists_later_changes_until_the_paths_split():
+    a = T(R(CR1, 1), R(SR2, 1), R(DR, 4), W(CR1, 0), R(DR, 1))
+    b = T(R(CR1, 3), R(SR2, 1), R(DR, 5), W(SR2, 0), R(DR, 2))
+    r = Comparer(collect=True).compare([a], b)
+    assert r.first.step == 0 and [c[1] for c in r.changes] == [0, 2]
+    assert "from step 4" in r.notes[0]
+    assert cmp(a, b).changes == []
+
+
 def test_nothing_in_common_is_an_error():
     with pytest.raises(FdivError):
         cmp(T(), T())
@@ -229,6 +238,31 @@ def test_exit_codes(tmp_path, capsys):
     assert cli(tmp_path, good, bad) == 2
     assert "different firmware builds" in capsys.readouterr().err
     assert cli(tmp_path, good, bad, "--allow-different-elf") == 1
+
+
+def test_versions_uses_the_version_names(tmp_path, capsys, monkeypatch):
+    import json
+    import types
+    from fdiv import cli, renode
+    fake = {"o": R(SR2, 5), "n": R(SR2, 7)}
+
+    def record(fw, platform, *, renode, **kw):
+        t = T(fake[renode], W(DR, 1))
+        t.meta["renode"] = {"o": "1.0.0", "n": "2.0.0"}[renode]
+        return t
+    monkeypatch.setattr(renode, "record", record)
+    monkeypatch.setattr(cli, "Firmware", lambda p: types.SimpleNamespace(
+        resolve=lambda pcs: None, frames=lambda pc: (), where=lambda pc: "main.c:1"))
+    args = ["versions", "x.elf", "--old", "o", "--new", "n", "--platform", "p"]
+    assert cli.main([*args, "--save", str(tmp_path / "v")]) == 1
+    out = capsys.readouterr().out
+    assert "BUSY: 1.0.0 0, 2.0.0 1" in out and "board" not in out and "simulator" not in out
+    assert (tmp_path / "v.old.trace").exists() and (tmp_path / "v.new.trace").exists()
+    assert cli.main([*args, "--json"]) == 1
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["old"], doc["divergences"][0]["new"]["value"]) == ("1.0.0", "0x00000007")
+    fake["n"] = fake["o"]
+    assert cli.main(args) == 0
 
 
 def test_shipped_rules_file_is_valid():

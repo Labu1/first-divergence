@@ -36,6 +36,8 @@ _LAYOUT = {
     "IWDG": (0x40003000, "KR PR RLR SR".split()),
 }
 _BITS = {
+    ("I2C", "CR1"): {0: "PE", 1: "SMBUS", 8: "START", 9: "STOP", 10: "ACK", 11: "POS",
+                     12: "PEC", 15: "SWRST"},
     ("I2C", "SR1"): {0: "SB", 1: "ADDR", 2: "BTF", 3: "ADD10", 4: "STOPF", 6: "RXNE",
                      7: "TXE", 8: "BERR", 9: "ARLO", 10: "AF", 11: "OVR"},
     ("I2C", "SR2"): {0: "MSL", 1: "BUSY", 2: "TRA"},

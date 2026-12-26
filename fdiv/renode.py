@@ -47,6 +47,16 @@ def find_renode(explicit=None) -> str:
     return os.path.realpath(path)
 
 
+def version(exe: str) -> str:
+    """'1.17.1' out of 'Renode v1.17.1.17033'."""
+    p = subprocess.run([exe, "--version"], stdin=subprocess.DEVNULL, capture_output=True,
+                       text=True, errors="replace")
+    m = re.search(r"Renode v(\d+\.\d+\.\d+)", p.stdout + p.stderr)
+    if not m:
+        raise FdivError(f"{exe} does not look like Renode")
+    return m[1]
+
+
 def flatten_platform(path: str, root: str) -> str:
     """Inline `using` files and drop ApplySVD, which downloads from the internet."""
     def read(p, parent):
@@ -120,7 +130,7 @@ def record(fw: Firmware, platform: str, *, setup=None, seconds=1.0, skip=0,
             raise FdivError(f"Renode did not finish the run. Its last output:\n{tail}")
         with open(ctl_out, "rb") as a, open(buf_out, "rb") as b:
             return decode(a.read(), b.read(), source="renode", elf_sha256=fw.sha256,
-                          platform=platform)
+                          platform=platform, renode=version(exe))
 
 
 def _esc(path: str) -> str:

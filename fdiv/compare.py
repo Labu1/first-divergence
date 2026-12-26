@@ -52,6 +52,7 @@ class Result:
     sim: dict = field(default_factory=dict)
     masks: dict = field(default_factory=dict)  # (exc, step) -> unstable bits
     rules: Rules | None = None
+    changes: list = field(default_factory=list)  # every value difference, see Comparer
 
     @property
     def first(self):
@@ -59,8 +60,14 @@ class Result:
 
 
 class Comparer:
+    """names: what to call the two sides in notes.
+    collect: also list value differences after the first one, for as long as both
+    sides keep running the same code."""
+
     def __init__(self, regs: Registers | None = None, rules: Rules | None = None,
-                 firmware=None, by_address_only: bool = False):
+                 firmware=None, by_address_only: bool = False,
+                 names=("the board", "the simulator"), collect: bool = False):
+        self.names, self.collect = names, collect
         self.regs = regs or Registers.builtin()
         self.rules = rules or Rules()
         self.fw = firmware
@@ -175,11 +182,16 @@ class Comparer:
         n = min(len(bs), len(ss))
         if limit is not None:
             n = min(n, limit)
+        found = None
         for i in range(n):
             b, s = bs[i], ss[i]
             order = i if exc == 0 else b.tpos - 0.5
             if self._key(b.acc) != self._key(s.acc):
-                return Divergence("path", exc, i, order, b, s)
+                if found:
+                    res.notes.append(
+                        f"{stream_name(exc)}: from step {i + 1} the two sides run different "
+                        "code, so nothing after that was compared")
+                return found or Divergence("path", exc, i, order, b, s)
             diff = (b.acc.value ^ s.acc.value) & ~res.masks.get((exc, i), 0)
             if diff and self.rules.hide(b.acc.addr, diff):
                 kind = "write" if b.acc.write else "read"
@@ -189,8 +201,13 @@ class Comparer:
                         kind = "sim-stuck"
                     elif b.polls and i == len(bs) - 1 and bt.end != "done":
                         kind = "board-stuck"
-                return Divergence(kind, exc, i, order, b, s)
+                found = found or Divergence(kind, exc, i, order, b, s)
+                if not self.collect:
+                    return found
+                res.changes.append((exc, i, b, s))
             res.compared += 1
+        if found:
+            return found
         if limit is not None and n == limit:
             return None
         return self._tail(exc, bs, ss, bt, st, n, res)
@@ -206,8 +223,8 @@ class Comparer:
         if exc:
             if short:
                 res.notes.append(
-                    f"{stream_name(exc)}: {len(bs)} steps on the board, {len(ss)} in "
-                    "the simulator (normal for timers; not treated as a difference)")
+                    f"{stream_name(exc)}: {len(bs)} steps in {self.names[0]}, {len(ss)} in "
+                    f"{self.names[1]} (normal for timers; not treated as a difference)")
                 return None
             # Did the other side even get far enough to see this interrupt?
             reached = len((res.sim if sim_short else res.board)[0])
@@ -215,7 +232,7 @@ class Comparer:
                 return None
             return Divergence(f"{side}-no-irq", exc, 0, extra.tpos - 0.5, *pair)
         if short_trace.end == "full":
-            res.notes.append(f"the {'simulator' if sim_short else 'board'} recording "
+            res.notes.append(f"the recording of {self.names[sim_short]} "
                              f"filled its buffer after {n} steps; use --skip to look further")
             return None
         return Divergence(f"{side}-stopped", exc, n, n, *pair)

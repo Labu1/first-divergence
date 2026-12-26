@@ -40,8 +40,22 @@ In 1.16.1 a different model was used, and a burst read delivered only its first 
 ## 3. I2C: ACK in CR1 always reads back as 0
 
 *Expected:* it reads back what was written.
-*Renode:* not modelled, which a comment in the model's source says is deliberate.
+*Renode 1.17.1:* not modelled, which a comment in the model's source says is deliberate.
+*Renode 1.16.1:* reads back correctly, so this changed when the I2C model was replaced.
 
 ## 4. STM32F4: no CCM RAM
 
 `platforms/cpus/stm32f4.repl` has no memory at `0x10000000`. `fdiv sim` adds it when needed.
+
+# What changed for this demo between Renode 1.16.1 and 1.17.1
+
+From `fdiv versions` (see the README). No board involved.
+
+| Register | Change | Closer to ST's documentation |
+|---|---|---|
+| `I2C1.SR2` BUSY | 0 during a transfer in 1.16.1, 1 in 1.17.1 | 1.17.1 |
+| `I2C1.CR1` ACK | no longer reads back | 1.16.1 |
+| `I2C1.CR1` STOP, `I2C1.SR1` BTF | STOP can stay set, see finding 1 | 1.16.1 |
+
+The clock and GPIO setup before that gave identical values. The runs split at step 69,
+still in the I2C part, so the timer and UART were not compared.

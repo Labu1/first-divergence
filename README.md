@@ -87,6 +87,33 @@ fdiv compare --board board.*.trace --sim sim.trace --elf build/demo.elf \
 `fdiv board` erases and rewrites the flash it needs. Do not use a board connected to
 mains power, motors or large batteries: the recorder changes the program's timing.
 
+## Compare two Renode versions
+
+No board needed. Run the same firmware in two Renode releases and see what the upgrade
+changed for you:
+
+```sh
+fdiv versions build/demo.elf --old ~/renode_1.16.1/renode --new ~/renode_1.17.1/renode \
+     --platform platforms/boards/stm32f4_discovery.repl --setup codec.resc --offline
+```
+
+```
+FIRST DIFFERENCE: the same register read returned a different value
+  where      main.c:115 in codec_read()
+  register   I2C1.SR2 (0x40005418)
+  1.16.1     read  I2C1.SR2       0x00000005
+  1.17.1     read  I2C1.SR2       0x00000007
+             BUSY: 1.16.1 0, 1.17.1 1
+
+All registers whose values changed:
+  read  I2C1.SR2         2x  BUSY                     first at main.c:115 in codec_read()
+  read  I2C1.CR1         4x  ACK, STOP                first at main.c:102 in i2c_start()
+  write I2C1.CR1         1x  ACK                      first at main.c:105 in i2c_start()
+  read  I2C1.SR1         1x  BTF                      first at main.c:87 in i2c_wait(), ...
+```
+
+(Shortened.) It tells you *what* changed, not which version is right.
+
 ## Use it in your project
 
 See [docs/porting.md](docs/porting.md). In short: compile your code with

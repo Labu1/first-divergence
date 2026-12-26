@@ -169,3 +169,25 @@ def test_other_cpu_speed_is_not_a_difference(demo_elf, renode, healthy, tmp_path
     sim = record(demo_elf, renode, tmp_path, f"cpu PerformanceInMips {mips}\n")
     res = Comparer(REGS, firmware=Firmware(demo_elf)).compare([healthy], sim)
     assert res.first is None and res.compared > 100
+
+
+def test_versions_1_16_1_to_1_17_1(demo_elf, renode, tmp_path, capsys):
+    """Renode replaced its STM32F4 I2C model between these two."""
+    import os
+    old = os.environ.get("RENODE_OLD")
+    if not old or (R.version(old), R.version(renode)) != ("1.16.1", "1.17.1"):
+        pytest.skip("set RENODE_OLD to Renode 1.16.1 and RENODE to 1.17.1")
+    from fdiv import cli
+    assert cli.main(["versions", str(demo_elf), "--old", old, "--new", renode, "--platform",
+                     PLATFORM, "--setup", f"{DEMO}/codec.resc", "--offline"]) == 1
+    out = capsys.readouterr().out
+    assert "BUSY: 1.16.1 0, 1.17.1 1" in out
+    changed = out[out.index("All registers whose values changed"):]
+    assert "ACK" in changed and "RCC" not in changed and "GPIO" not in changed
+
+
+def test_versions_same_version_has_no_difference(demo_elf, renode, capsys):
+    from fdiv import cli
+    assert cli.main(["versions", str(demo_elf), "--old", renode, "--new", renode, "--platform",
+                     PLATFORM, "--setup", f"{DEMO}/codec.resc", "--offline"]) == 0
+    assert capsys.readouterr().out.startswith("No difference")
