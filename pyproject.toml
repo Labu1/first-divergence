@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "first-divergence"
+version = "0.1.0"
+description = "Finds the first peripheral access where a Renode simulation stops behaving like the real board"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pyelftools>=0.30", "pyyaml>=6"]
+
+[project.optional-dependencies]
+board = ["pyocd>=0.36"]
+test = ["pytest>=7"]
+
+[project.scripts]
+fdiv = "fdiv.cli:main"
+
+[tool.setuptools]
+packages = ["fdiv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

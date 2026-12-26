@@ -1,0 +1,8 @@
+# Runs build/plain.elf and writes what it prints on USART2 to build/plain.txt.
+mach create
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery.repl
+include $ORIGIN/codec.resc
+sysbus LoadELF $ORIGIN/build/plain.elf
+sysbus.usart2 CreateFileBackend $ORIGIN/build/plain.txt true
+emulation RunFor "0.5"
+quit

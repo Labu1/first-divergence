@@ -1,0 +1,3 @@
+# Stand-in for the CS43L22 codec: answers the ID, then registers 1-4.
+machine LoadPlatformDescriptionFromString "codec: Mocks.DummyI2CSlave @ i2c1 0x4A"
+python "[monitor.Machine['sysbus.i2c1.codec'].EnqueueResponseByte(b) for b in (0xE3, 0xE3, 0x01, 0x00, 0x05)]"

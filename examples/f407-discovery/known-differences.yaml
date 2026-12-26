@@ -1,0 +1,13 @@
+# Differences between a real STM32F407 and Renode 1.17.1 that you can expect
+# before anything interesting happens. Taken from ST's register description
+# and Renode's source code, NOT yet confirmed on a board (see docs/findings.md).
+ignore:
+  - register: RCC.CR
+    bits: 8-15
+    reason: HSICAL is a factory calibration value, different in every chip
+  - register: RCC.AHB1ENR
+    bits: 20
+    reason: Renode starts with the CCM clock bit at 0, ST documents 1
+  - register: I2C1.CR1
+    bits: 10
+    reason: Renode does not model ACK, it always reads back as 0

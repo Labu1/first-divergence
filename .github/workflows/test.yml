@@ -1,0 +1,32 @@
+name: test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  RENODE_VERSION: "1.17.1"
+  RENODE_SHA256: ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 llvm-18 llvm-18-dev lld-18
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: Renode
+        run: |
+          curl -fsSL -o renode.tgz "https://github.com/renode/renode/releases/download/v$RENODE_VERSION/renode-$RENODE_VERSION.linux-portable.tar.gz"
+          echo "$RENODE_SHA256  renode.tgz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/renode"
+          tar xzf renode.tgz -C "$RUNNER_TEMP/renode" --strip-components=1
+          echo "RENODE=$RUNNER_TEMP/renode/renode" >> "$GITHUB_ENV"
+      - run: pip install ".[test]"
+      - run: make -C plugin
+      - run: pytest -v -rs
