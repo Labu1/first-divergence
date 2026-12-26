@@ -1,8 +1,7 @@
 # Differences found in Renode
 
 Checked with Renode 1.17.1 (2026-11-23). "Expected" comes from ST's documentation.
-**None of these has been confirmed on a board yet.** Please do so before reporting
-them upstream.
+**None of these has been confirmed on a board by this project.**
 
 ## 1. I2C: receiving starts before ADDR is cleared, and STOP can stay set forever
 
@@ -29,6 +28,9 @@ cat build/plain.txt
 
 `STOP_DELAY` is an empty loop before STOP is set, as if an interrupt had run there. In our
 runs 1,000 turns still worked and 2,000 failed.
+
+The STOP symptom was already reported by someone else before we found it:
+[renode/renode#1132](https://github.com/renode/renode/issues/1132).
 
 In 1.16.1 a different model was used, and a burst read delivered only its first byte.
 

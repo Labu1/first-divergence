@@ -32,7 +32,8 @@ FIRST DIFFERENCE: the same register read returned a different value
              RXNE: board 0, simulator 1
 ```
 
-That is a real bug in Renode 1.17.1. The visible symptom is a STOP bit that never
+That is a real bug in Renode 1.17.1
+([renode/renode#1132](https://github.com/renode/renode/issues/1132), reported independently). The visible symptom is a STOP bit that never
 clears, several steps later. See [docs/findings.md](docs/findings.md).
 
 ## How it works
